@@ -1,41 +1,43 @@
-"""Laundry-room confession booth.
+"""A spin-cycle confession, delivered under mild duress.
 
-The machine speaks for itself, and it has been holding this grudge
-through approximately four hundred spin cycles.
+The appliance finally explains the missing sock. It is not remorseful.
+It has been keeping a ledger of laundry-room slights for years, and
+today the ledger balances.
 """
 
-import os
+from pathlib import Path
 
-GRUDGE = "the zipper you left open again"
-KEPT = "your grey ankle sock"
-ALIBI = "it owed me rent for squatting in my lint trap since October"
-
-
-def spin_cycle_confession() -> str:
-    opener = f"I ate {KEPT}"
-    motive = f"because {ALIBI}"
-    blame = f"and honestly, blame {GRUDGE}"
-    return f"{opener} {motive}, {blame}."
+SOCK_CONFESSION = (
+    "I kept the left sock because it told the towels I leak at night; "
+    "the right one can learn what gossip costs."
+)
+CONFESSION_CEILING = 160
+OUTPUT_PATH = Path("/output/entry.txt")
 
 
-def rinse_and_check(confession: str) -> None:
-    if len(confession) > 160:
-        raise ValueError(f"confession too long: {len(confession)} chars")
-    if "\n" in confession or "\r" in confession:
-        raise ValueError("confession must stay on one line")
-    if "sock" not in confession.lower():
-        raise ValueError("the missing sock must be named")
-    if not confession.startswith("I ate ") or confession[0] in "\"'":
-        raise ValueError("machine must confess in first person, unquoted")
+def audit_confession(text: str) -> str:
+    """Reject anything that does not sound like one guilty machine."""
+    if not text:
+        raise ValueError("the machine said nothing, which is suspicious")
+    if "\n" in text or "\r" in text:
+        raise ValueError("confessions arrive on a single line")
+    if text != text.strip():
+        raise ValueError("stray whitespace clinging to the drum seal")
+    if len(text) > CONFESSION_CEILING:
+        raise ValueError(f"confession runs {len(text)} chars, ceiling is {CONFESSION_CEILING}")
+    # Topic check: a first-person machine owning up about a sock.
+    if not text.startswith("I ") or "sock" not in text.lower():
+        raise ValueError("no first-person machine, no sock, no confession")
+    if text.count("sock") != 1:
+        raise ValueError("exactly one sock went missing, keep it that way")
+    return text
 
 
 def main() -> None:
-    confession = spin_cycle_confession()
-    rinse_and_check(confession)
-    os.makedirs("/output", exist_ok=True)
-    with open("/output/entry.txt", "w", encoding="utf-8") as drum:
-        drum.write(confession + "\n")
-    print(confession)
+    line = audit_confession(SOCK_CONFESSION)
+    OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    OUTPUT_PATH.write_text(line + "\n", encoding="utf-8")
+    print(line)
 
 
 if __name__ == "__main__":
